@@ -1,6 +1,6 @@
 # Reference
 ## VehicleLookups
-<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py">list_vehicle_makers</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
+<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py#L26-L57">list_vehicle_makers</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
 <dl>
 <dd>
 
@@ -73,7 +73,7 @@ client.vehicle_lookups.list_vehicle_makers(
 </dl>
 </details>
 
-<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py">list_vehicle_models</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
+<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py#L59-L98">list_vehicle_models</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
 <dl>
 <dd>
 
@@ -155,7 +155,7 @@ client.vehicle_lookups.list_vehicle_models(
 </dl>
 </details>
 
-<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py">list_vehicle_body_types</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
+<details><summary><code>client.vehicle_lookups.<a href="src/yasminaai/vehicle_lookups/client.py#L100-L131">list_vehicle_body_types</a>(...) -> typing.List[VehicleLookupItem]</code></summary>
 <dl>
 <dd>
 
@@ -229,7 +229,7 @@ client.vehicle_lookups.list_vehicle_body_types(
 </details>
 
 ## Quotes
-<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py">show_quote</a>(...) -> QuoteResponse</code></summary>
+<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py#L36-L62">show_quote</a>(...) -> QuoteResponse</code></summary>
 <dl>
 <dd>
 
@@ -288,7 +288,7 @@ client.quotes.show_quote(
 </dl>
 </details>
 
-<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py">delete_quote</a>(...) -> DeleteQuoteRequestsIdResponse</code></summary>
+<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py#L64-L92">delete_quote</a>(...) -> DeleteQuoteRequestsIdResponse</code></summary>
 <dl>
 <dd>
 
@@ -347,7 +347,7 @@ client.quotes.delete_quote(
 </dl>
 </details>
 
-<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py">list_quotes</a>(...) -> PaginatedQuoteResponse</code></summary>
+<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py#L94-L159">list_quotes</a>(...) -> PaginatedQuoteResponse</code></summary>
 <dl>
 <dd>
 
@@ -443,7 +443,7 @@ client.quotes.list_quotes(
 </dl>
 </details>
 
-<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py">request_quotes</a>(...) -> QuoteResponse</code></summary>
+<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py#L161-L304">request_quotes</a>(...) -> QuoteResponse</code></summary>
 <dl>
 <dd>
 
@@ -670,7 +670,7 @@ client.quotes.request_quotes(
 </dl>
 </details>
 
-<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py">upload_vehicle_photos</a>(...) -> PostQuoteRequestsIdAttachmentsResponse</code></summary>
+<details><summary><code>client.quotes.<a href="src/yasminaai/quotes/client.py#L306-L374">upload_vehicle_photos</a>(...) -> PostQuoteRequestsIdAttachmentsResponse</code></summary>
 <dl>
 <dd>
 
@@ -798,7 +798,7 @@ client.quotes.upload_vehicle_photos(
 </details>
 
 ## EmbedSessions
-<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py">create_embed_session</a>(...) -> EmbedSession</code></summary>
+<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py#L36-L206">create_embed_session</a>(...) -> EmbedSession</code></summary>
 <dl>
 <dd>
 
@@ -1064,7 +1064,7 @@ client.embed_sessions.create_embed_session(
 </dl>
 </details>
 
-<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py">show_embed_session</a>(...) -> GetEmbedSessionsIdResponse</code></summary>
+<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py#L208-L239">show_embed_session</a>(...) -> GetEmbedSessionsIdResponse</code></summary>
 <dl>
 <dd>
 
@@ -1137,7 +1137,7 @@ client.embed_sessions.show_embed_session(
 </dl>
 </details>
 
-<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py">store_vehicle_photos_for_an_embed_session</a>(...) -> PostEmbedSessionsIdPhotosResponse</code></summary>
+<details><summary><code>client.embed_sessions.<a href="src/yasminaai/embed_sessions/client.py#L241-L301">store_vehicle_photos_for_an_embed_session</a>(...) -> PostEmbedSessionsIdPhotosResponse</code></summary>
 <dl>
 <dd>
 
@@ -1260,7 +1260,7 @@ client.embed_sessions.store_vehicle_photos_for_an_embed_session(
 </details>
 
 ## Policies
-<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py">show_policy</a>(...) -> Policy</code></summary>
+<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py#L31-L59">show_policy</a>(...) -> Policy</code></summary>
 <dl>
 <dd>
 
@@ -1333,7 +1333,7 @@ client.policies.show_policy(
 </dl>
 </details>
 
-<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py">list_policies</a>(...) -> PaginatedPolicyResponse</code></summary>
+<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py#L61-L156">list_policies</a>(...) -> PaginatedPolicyResponse</code></summary>
 <dl>
 <dd>
 
@@ -1505,7 +1505,7 @@ client.policies.list_policies(
 </dl>
 </details>
 
-<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py">issue_policy</a>(...) -> Policy</code></summary>
+<details><summary><code>client.policies.<a href="src/yasminaai/policies/client.py#L158-L223">issue_policy</a>(...) -> Policy</code></summary>
 <dl>
 <dd>
 
@@ -1622,7 +1622,7 @@ client.policies.issue_policy(
 </details>
 
 ## OtPs
-<details><summary><code>client.ot_ps.<a href="src/yasminaai/ot_ps/client.py">request_otp_for_quote_verification</a>(...)</code></summary>
+<details><summary><code>client.ot_ps.<a href="src/yasminaai/ot_ps/client.py#L28-L68">request_otp_for_quote_verification</a>(...)</code></summary>
 <dl>
 <dd>
 
@@ -1713,7 +1713,7 @@ client.ot_ps.request_otp_for_quote_verification(
 </dl>
 </details>
 
-<details><summary><code>client.ot_ps.<a href="src/yasminaai/ot_ps/client.py">request_otp_for_issuing_policy</a>(...)</code></summary>
+<details><summary><code>client.ot_ps.<a href="src/yasminaai/ot_ps/client.py#L70-L142">request_otp_for_issuing_policy</a>(...)</code></summary>
 <dl>
 <dd>
 
