@@ -7,12 +7,39 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
 class QuotePrice(UniversalBaseModel):
-    quote_price_id: typing.Optional[str] = None
-    deductible: typing.Optional[float] = None
-    subtotal: typing.Optional[float] = None
-    vat_percentage: typing.Optional[float] = None
-    vat: typing.Optional[float] = None
-    total: typing.Optional[float] = None
+    """
+    One price option inside a provider quote. A quote carries several of these — the same cover at different deductibles — so a higher deductible buys a lower premium. Comprehensive quotes commonly return ten or more options; TPL quotes usually return one.
+    """
+
+    quote_price_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Identifies the price the customer selected. Send it as `quote_price_id` to the Issue Policy OTP API, the Issue Policy API and the Upload Vehicle Photos API. It belongs to one quote only — it must be sent with the `quote_reference_id` of the quote it came from.
+    """
+
+    deductible: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    The excess in SAR that the customer pays out of pocket on each claim. `null` on TPL quotes, which have no deductible.
+    """
+
+    subtotal: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Premium for this option in SAR, before VAT.
+    """
+
+    vat_percentage: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    VAT rate applied to the premium, as a percentage.
+    """
+
+    vat: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    VAT amount in SAR for this option.
+    """
+
+    total: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    `subtotal` + `vat`: what the customer pays for the cover itself. It does not include optional benefits — each paid benefit adds its own `amount` and `vat` on top.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

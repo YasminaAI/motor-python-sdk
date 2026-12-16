@@ -1,6 +1,6 @@
 # Yasminaai Python Library
 
-[![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=https%3A%2F%2Fgithub.com%2FYasminaAI%2Fmotor-python-sdk)
+[![fern shield](https://img.shields.io/badge/%F0%9F%8C%BF-Built%20with%20Fern-brightgreen)](https://buildwithfern.com?utm_source=github&utm_medium=github&utm_campaign=readme&utm_source=Yasminaai%2FPython)
 [![pypi](https://img.shields.io/pypi/v/motor-python-sdk)](https://pypi.python.org/pypi/motor-python-sdk)
 
 The Yasminaai Python library provides convenient access to the Yasminaai APIs from Python.
@@ -28,7 +28,7 @@ pip install motor-python-sdk
 
 ## Reference
 
-A full reference for this library is available [here](https://github.com/YasminaAI/motor-python-sdk/blob/HEAD/./reference.md).
+A full reference for this library is available [here](./reference.md).
 
 ## Usage
 
@@ -36,6 +36,7 @@ Instantiate and use the client with the following:
 
 ```python
 from yasminaai import YasminaaiApi
+from yasminaai.quotes import PostQuoteRequestsRequestDriversItem
 import datetime
 
 client = YasminaaiApi(
@@ -43,11 +44,22 @@ client = YasminaaiApi(
 )
 
 client.quotes.request_quotes(
-    otp="123456",
-    owner_id="owner_id",
-    phone="phone",
-    birthdate=datetime.date.fromisoformat("2023-01-15"),
-    car_estimated_cost=1.1,
+    otp="1234",
+    owner_id="7001234567",
+    authorized_person_id="1012345678",
+    email="fleet@example.com",
+    phone="0500000000",
+    car_sequence_number="123456789",
+    is_ownership_transfer=False,
+    car_estimated_cost=45000,
+    car_model_year=2024,
+    drivers=[
+        PostQuoteRequestsRequestDriversItem(
+            owner_id="2345678901",
+            birthdate=datetime.date.fromisoformat("1990-03-15"),
+            driving_percentage=100,
+        )
+    ],
 )
 ```
 
@@ -70,6 +82,7 @@ The SDK also exports an `async` client so that you can make non-blocking calls t
 
 ```python
 import asyncio
+from yasminaai.quotes import PostQuoteRequestsRequestDriversItem
 import datetime
 
 from yasminaai import AsyncYasminaaiApi
@@ -81,11 +94,22 @@ client = AsyncYasminaaiApi(
 
 async def main() -> None:
     await client.quotes.request_quotes(
-        otp="123456",
-        owner_id="owner_id",
-        phone="phone",
-        birthdate=datetime.date.fromisoformat("2023-01-15"),
-        car_estimated_cost=1.1,
+        otp="1234",
+        owner_id="7001234567",
+        authorized_person_id="1012345678",
+        email="fleet@example.com",
+        phone="0500000000",
+        car_sequence_number="123456789",
+        is_ownership_transfer=False,
+        car_estimated_cost=45000,
+        car_model_year=2024,
+        drivers=[
+            PostQuoteRequestsRequestDriversItem(
+                owner_id="2345678901",
+                birthdate=datetime.date.fromisoformat("1990-03-15"),
+                driving_percentage=100,
+            )
+        ],
     )
 
 

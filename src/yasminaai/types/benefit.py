@@ -7,17 +7,44 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 
 class Benefit(UniversalBaseModel):
-    quote_benefit_id: typing.Optional[str] = None
-    id: typing.Optional[str] = None
-    name: typing.Optional[str] = None
+    """
+    An add-on attached to a provider quote. `amount` tells the two kinds apart: `0` means the benefit is already included in the cover at no extra cost and must not be sent when issuing; a value greater than `0` means it is optional and is only added if you send its `quote_benefit_id` in the `benefits` array of the Issue Policy API.
+    """
+
+    quote_benefit_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Identifies this benefit on this quote. Send the IDs of the paid benefits the customer selected as the `benefits` array when issuing. The same benefit on another provider's quote has a different ID.
+    """
+
+    id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The provider's benefit code. Stable across quote requests, so it is the right key for mapping benefits to your own copy and icons, or for remembering a customer's preferences.
+    """
+
+    name: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    English name of the benefit.
+    """
+
     name_ar: typing.Optional[str] = pydantic.Field(default=None)
     """
     Arabic name of the benefit. Use this field instead of `name` when rendering Arabic UIs.
     """
 
-    amount: typing.Optional[float] = None
-    vat: typing.Optional[float] = None
-    url: typing.Optional[str] = None
+    amount: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    Price of the benefit in SAR, excluding VAT. `0` means the benefit is included with the cover at no extra cost.
+    """
+
+    vat: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    VAT on `amount`, in SAR. `0` for included benefits.
+    """
+
+    url: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Provider link to the benefit's terms, when one is supplied. Usually `null`.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

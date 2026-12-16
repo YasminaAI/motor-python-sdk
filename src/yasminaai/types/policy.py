@@ -5,29 +5,93 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .policy_meta_data import PolicyMetaData
 
 
 class Policy(UniversalBaseModel):
-    id: typing.Optional[int] = None
-    meta_data: typing.Optional[typing.Dict[str, typing.Any]] = None
-    start_date: typing.Optional[str] = None
-    provider_policy_id: typing.Optional[int] = None
-    provider_policy: typing.Optional[str] = None
-    order_status: typing.Optional[int] = None
-    approval_status: typing.Optional[int] = None
-    end_date: typing.Optional[str] = None
-    is_claimed: typing.Optional[bool] = None
-    created_at: typing.Optional[str] = None
-    uploaded_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
     """
-    Timestamp when the provider policy document was attached. For issued motor policies this is the closest available issue/purchase timestamp.
+    A motor policy. The same object is returned by Issue policy and Show policy, and is what the webhooks carry.
     """
 
-    updated_at: typing.Optional[str] = None
-    client_id: typing.Optional[str] = None
-    canceled_at: typing.Optional[str] = None
-    invoice: typing.Optional[str] = None
-    cancellation_document: typing.Optional[str] = None
+    id: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    The Yasmina policy id. Quote it in support requests.
+    """
+
+    status: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    0 awaiting payment, 1 issued, 2 cancelled. It becomes 1 once payment has cleared and the insurer has issued the policy.
+    """
+
+    price: typing.Optional[float] = pydantic.Field(default=None)
+    """
+    What the customer paid, in SAR, including VAT.
+    """
+
+    product_id: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Always 6 for comprehensive motor.
+    """
+
+    provider_policy_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The insurer's own policy number, set when the policy is issued. Treat it as free text: insurers use their own formats, and many are not numeric.
+    """
+
+    provider_policy: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Storage key of the policy document. Use policy_url to download it.
+    """
+
+    policy_url: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Link to the policy document. Download the file rather than storing the link, and do not hardcode the host.
+    """
+
+    invoice_url: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Link to the invoice, on the same terms as policy_url.
+    """
+
+    payment_link: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Where the customer pays. Already used by the time the policy is issued.
+    """
+
+    redirect_url: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Where the customer is sent after paying, if you supplied one.
+    """
+
+    start_date: typing.Optional[dt.date] = pydantic.Field(default=None)
+    """
+    First day of cover.
+    """
+
+    expiration_date: typing.Optional[dt.date] = pydantic.Field(default=None)
+    """
+    Last day of cover.
+    """
+
+    created_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    """
+    When the policy was created, before payment.
+    """
+
+    purchased_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    """
+    When payment cleared. Null until the customer has paid.
+    """
+
+    uploaded_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    """
+    When the policy document was attached. For issued policies this is the closest available issue timestamp.
+    """
+
+    meta_data: typing.Optional[PolicyMetaData] = pydantic.Field(default=None)
+    """
+    The details the policy was issued on.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

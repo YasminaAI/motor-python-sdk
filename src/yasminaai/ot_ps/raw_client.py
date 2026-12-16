@@ -11,6 +11,8 @@ from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..errors.bad_request_error import BadRequestError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..types.bad_request_error_body import BadRequestErrorBody
+from ..types.unauthorized_error_body import UnauthorizedErrorBody
 from pydantic import ValidationError
 
 # this is used as the default value for optional parameters
@@ -25,7 +27,7 @@ class RawOtPsClient:
         self, *, email: str, phone: str, owner_id: str, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[None]:
         """
-        This endpoint sends a one-time password (OTP) to the provided email and phone number for quote verification. It should be called before creating a quote request.
+        Sends a quote verification OTP to the provided email and phone number. The OTP remains valid for 8 hours and can be reused for multiple quote requests during that period. Requesting a new quote OTP invalidates the previous one.
 
         Parameters
         ----------
@@ -36,7 +38,7 @@ class RawOtPsClient:
             Phone number starting with 05 and containing 10 digits
 
         owner_id : str
-            National ID or Iqama ID of the car owner (10 digits)
+            National ID or Iqama ID of the car owner (10 digits). For a company buyer, the authorized person's ID: they receive and enter the code.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -66,9 +68,9 @@ class RawOtPsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        BadRequestErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=BadRequestErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -77,9 +79,9 @@ class RawOtPsClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -102,10 +104,11 @@ class RawOtPsClient:
         quote_request_id: int,
         quote_reference_id: str,
         quote_price_id: str,
+        iban: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
-        This endpoint sends a one-time password (OTP). It should be called before issuing a policy.
+        Sends a separate policy issuance OTP. This OTP is valid for 15 minutes and must be submitted to POST /policies before it expires. The 8-hour quote OTP validity does not apply to policy issuance.
 
         Parameters
         ----------
@@ -127,6 +130,9 @@ class RawOtPsClient:
         quote_price_id : str
             Unique identifier for the quote price ID that exists inside a quote item (coming from POST /quote-requests)
 
+        iban : str
+            The customer's Saudi IBAN: SA followed by 22 alphanumeric characters, no spaces. It must be a valid Saudi IBAN (correct check digits), so made-up values are rejected. It is sent to the insurance provider with the payment OTP request and used to transfer claim settlements and refunds to the customer; the account is never charged.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -144,6 +150,7 @@ class RawOtPsClient:
                 "quote_request_id": quote_request_id,
                 "quote_reference_id": quote_reference_id,
                 "quote_price_id": quote_price_id,
+                "iban": iban,
             },
             headers={
                 "content-type": "application/json",
@@ -158,9 +165,9 @@ class RawOtPsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        BadRequestErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=BadRequestErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -169,9 +176,9 @@ class RawOtPsClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -194,7 +201,7 @@ class AsyncRawOtPsClient:
         self, *, email: str, phone: str, owner_id: str, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[None]:
         """
-        This endpoint sends a one-time password (OTP) to the provided email and phone number for quote verification. It should be called before creating a quote request.
+        Sends a quote verification OTP to the provided email and phone number. The OTP remains valid for 8 hours and can be reused for multiple quote requests during that period. Requesting a new quote OTP invalidates the previous one.
 
         Parameters
         ----------
@@ -205,7 +212,7 @@ class AsyncRawOtPsClient:
             Phone number starting with 05 and containing 10 digits
 
         owner_id : str
-            National ID or Iqama ID of the car owner (10 digits)
+            National ID or Iqama ID of the car owner (10 digits). For a company buyer, the authorized person's ID: they receive and enter the code.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -235,9 +242,9 @@ class AsyncRawOtPsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        BadRequestErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=BadRequestErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -246,9 +253,9 @@ class AsyncRawOtPsClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -271,10 +278,11 @@ class AsyncRawOtPsClient:
         quote_request_id: int,
         quote_reference_id: str,
         quote_price_id: str,
+        iban: str,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
-        This endpoint sends a one-time password (OTP). It should be called before issuing a policy.
+        Sends a separate policy issuance OTP. This OTP is valid for 15 minutes and must be submitted to POST /policies before it expires. The 8-hour quote OTP validity does not apply to policy issuance.
 
         Parameters
         ----------
@@ -296,6 +304,9 @@ class AsyncRawOtPsClient:
         quote_price_id : str
             Unique identifier for the quote price ID that exists inside a quote item (coming from POST /quote-requests)
 
+        iban : str
+            The customer's Saudi IBAN: SA followed by 22 alphanumeric characters, no spaces. It must be a valid Saudi IBAN (correct check digits), so made-up values are rejected. It is sent to the insurance provider with the payment OTP request and used to transfer claim settlements and refunds to the customer; the account is never charged.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -313,6 +324,7 @@ class AsyncRawOtPsClient:
                 "quote_request_id": quote_request_id,
                 "quote_reference_id": quote_reference_id,
                 "quote_price_id": quote_price_id,
+                "iban": iban,
             },
             headers={
                 "content-type": "application/json",
@@ -327,9 +339,9 @@ class AsyncRawOtPsClient:
                 raise BadRequestError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        BadRequestErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=BadRequestErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -338,9 +350,9 @@ class AsyncRawOtPsClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),

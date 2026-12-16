@@ -4,6 +4,7 @@ import datetime as dt
 import typing
 from json.decoder import JSONDecodeError
 
+from .. import core
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
@@ -14,9 +15,12 @@ from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
 from ..errors.not_found_error import NotFoundError
 from ..errors.unauthorized_error import UnauthorizedError
+from ..errors.unprocessable_entity_error import UnprocessableEntityError
 from ..types.paginated_quote_response import PaginatedQuoteResponse
 from ..types.quote_response import QuoteResponse
+from ..types.unauthorized_error_body import UnauthorizedErrorBody
 from .types.delete_quote_requests_id_response import DeleteQuoteRequestsIdResponse
+from .types.post_quote_requests_id_attachments_response import PostQuoteRequestsIdAttachmentsResponse
 from .types.post_quote_requests_request_accept_language import PostQuoteRequestsRequestAcceptLanguage
 from .types.post_quote_requests_request_drivers_item import PostQuoteRequestsRequestDriversItem
 from pydantic import ValidationError
@@ -134,6 +138,7 @@ class RawQuotesClient:
     def list_quotes(
         self,
         *,
+        owner_id: typing.Optional[str] = None,
         date_from: typing.Optional[dt.date] = None,
         date_to: typing.Optional[dt.date] = None,
         per_page: typing.Optional[int] = None,
@@ -143,6 +148,9 @@ class RawQuotesClient:
         """
         Parameters
         ----------
+        owner_id : typing.Optional[str]
+            Returns only the quote requests of this owner: the `owner_id` you sent when you requested the quotes.
+
         date_from : typing.Optional[dt.date]
             Inclusive lower bound for quote request creation date.
 
@@ -167,6 +175,7 @@ class RawQuotesClient:
             "quote-requests",
             method="GET",
             params={
+                "owner_id": owner_id,
                 "date_from": str(date_from) if date_from is not None else None,
                 "date_to": str(date_to) if date_to is not None else None,
                 "per_page": per_page,
@@ -188,9 +197,9 @@ class RawQuotesClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -209,13 +218,17 @@ class RawQuotesClient:
         *,
         otp: str,
         owner_id: str,
+        email: str,
         phone: str,
-        birthdate: dt.date,
         car_estimated_cost: float,
         accept_language: typing.Optional[PostQuoteRequestsRequestAcceptLanguage] = None,
-        email: typing.Optional[str] = OMIT,
+        authorized_person_id: typing.Optional[str] = OMIT,
+        birthdate: typing.Optional[dt.date] = OMIT,
         car_sequence_number: typing.Optional[str] = OMIT,
         custom_number: typing.Optional[str] = OMIT,
+        maker_code: typing.Optional[int] = OMIT,
+        model_code: typing.Optional[int] = OMIT,
+        body_type_code: typing.Optional[int] = OMIT,
         is_ownership_transfer: typing.Optional[bool] = OMIT,
         current_car_owner_id: typing.Optional[str] = OMIT,
         car_model_year: typing.Optional[int] = OMIT,
@@ -233,13 +246,13 @@ class RawQuotesClient:
             The OTP received by the customer from the Request OTP API
 
         owner_id : str
-            Owner ID must be 10 digits starting with 1, 2, or 7
+            The buyer's ID, 10 digits. For a person: a national ID (starts with 1 for Saudi nationals) or an Iqama ID (starts with 2 for residents). For a company (SME Motor): its Commercial Registration number (starts with 7), together with authorized_person_id and drivers.
+
+        email : str
+            Email address must be valid and belongs to the customer
 
         phone : str
             Phone number must start with 05 and be 10 digits
-
-        birthdate : dt.date
-            Birthdate in YYYY-MM-DD format
 
         car_estimated_cost : float
             Estimated cost of the car
@@ -247,20 +260,32 @@ class RawQuotesClient:
         accept_language : typing.Optional[PostQuoteRequestsRequestAcceptLanguage]
             Set to ar to receive Arabic-localized quote content.
 
-        email : typing.Optional[str]
-            Email address must be valid and belongs to the customer
+        authorized_person_id : typing.Optional[str]
+            Company buyer only (owner_id starts with 7), and required then: the national ID or Iqama ID of the person authorized to act for the company, who verifies by OTP and signs. Not accepted for an individual buyer.
+
+        birthdate : typing.Optional[dt.date]
+            Individual buyer only, and required then: the owner's birthdate in YYYY-MM-DD format. For a Saudi national ID (starts with 1) give the Hijri (Umm al-Qura) date printed on the ID, for example 1409-09-14; for an Iqama ID (starts with 2) give a Gregorian date. The owner must be between 18 and 110 years old. A company buyer (owner_id starts with 7) has no birthdate: each of its drivers carries their own, and one sent for a company is ignored.
 
         car_sequence_number : typing.Optional[str]
-            Car sequence number must be 8 or 9 digits
+            Car sequence number must be 5 to 10 digits
 
         custom_number : typing.Optional[str]
-            Custom car number between 1000000 and 9999999999 (for newly imported cars)
+            Customs card number between 100000 and 9999999999 for an imported vehicle. When provided, maker_code, model_code, and body_type_code are required, and car_sequence_number must be omitted.
+
+        maker_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-makers.
+
+        model_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-models for the selected maker_code.
+
+        body_type_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-body-types.
 
         is_ownership_transfer : typing.Optional[bool]
             Indicates if the ownership is being transferred
 
         current_car_owner_id : typing.Optional[str]
-            Required if is_ownership_transfer is true; 10 digits starting with 1,2,7
+            Required if is_ownership_transfer is true; the current owner's national ID (starts with 1) or Iqama ID (starts with 2). Must be exactly 10 digits.
 
         car_model_year : typing.Optional[int]
             Car model year between 1950 and next year
@@ -269,7 +294,7 @@ class RawQuotesClient:
             Desired policy start date in YYYY-MM-DD. Must be between tomorrow and 28 days from today (inclusive). The platform validates this range server-side.
 
         drivers : typing.Optional[typing.Sequence[PostQuoteRequestsRequestDriversItem]]
-            List of drivers for the vehicle. When provided, the sum of all driving_percentage values must equal 100, and the owner must be included among the drivers.
+            List of drivers for the vehicle, up to four. Optional for an individual buyer: when provided, the owner must be among the drivers with at least 25%; when omitted, the owner is the sole driver at 100%. Required for a company buyer (owner_id starts with 7), with at least one driver: a company cannot drive, and its authorized person is not assumed to drive, so list exactly who does. In both cases the driving_percentage values must add up to 100.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -277,7 +302,7 @@ class RawQuotesClient:
         Returns
         -------
         HttpResponse[QuoteResponse]
-            Insurance quote details
+            The stored quote request, with one entry in `quotes` per provider offer.
         """
         _response = self._client_wrapper.httpx_client.request(
             "quote-requests",
@@ -285,11 +310,15 @@ class RawQuotesClient:
             json={
                 "otp": otp,
                 "owner_id": owner_id,
+                "authorized_person_id": authorized_person_id,
                 "email": email,
                 "phone": phone,
                 "birthdate": birthdate,
                 "car_sequence_number": car_sequence_number,
                 "custom_number": custom_number,
+                "maker_code": maker_code,
+                "model_code": model_code,
+                "body_type_code": body_type_code,
                 "is_ownership_transfer": is_ownership_transfer,
                 "current_car_owner_id": current_car_owner_id,
                 "car_estimated_cost": car_estimated_cost,
@@ -318,6 +347,110 @@ class RawQuotesClient:
                 return HttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        UnauthorizedErrorBody,
+                        parse_obj_as(
+                            type_=UnauthorizedErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def upload_vehicle_photos(
+        self,
+        id: int,
+        *,
+        quote_price_id: str,
+        front: core.File,
+        back: core.File,
+        right: core.File,
+        left: core.File,
+        chassis: core.File,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[PostQuoteRequestsIdAttachmentsResponse]:
+        """
+        Uploads the five vehicle photos required for comprehensive cover and registers them with the insurance provider against the selected quote. Call it before requesting the payment OTP: the provider downloads and checks every image during this call, so a photo it cannot read is rejected while the customer can still retake it, rather than after they have paid. All five are required together — a partial set is rejected. The provider keeps the first set of photos it accepts for a vehicle, so a later upload for the same vehicle still returns 200 with `already_registered: true` and leaves the registered photos as they are. The quote_price_id must belong to a comprehensive quote. In the embedded flow, photos stored with Store vehicle photos for an embed session are registered by the embed itself; you do not call this endpoint.
+
+        Parameters
+        ----------
+        id : int
+            ID of the quote request the photos belong to
+
+        quote_price_id : str
+            The quote price the customer selected, from POST /quote-requests. Must belong to a comprehensive quote.
+
+        front : core.File
+            See core.File for more documentation
+
+        back : core.File
+            See core.File for more documentation
+
+        right : core.File
+            See core.File for more documentation
+
+        left : core.File
+            See core.File for more documentation
+
+        chassis : core.File
+            See core.File for more documentation
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[PostQuoteRequestsIdAttachmentsResponse]
+            Photos stored
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"quote-requests/{encode_path_param(id)}/attachments",
+            method="POST",
+            data={
+                "quote_price_id": quote_price_id,
+            },
+            files={
+                "front": front,
+                "back": back,
+                "right": right,
+                "left": left,
+                "chassis": chassis,
+            },
+            request_options=request_options,
+            omit=OMIT,
+            force_multipart=True,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    PostQuoteRequestsIdAttachmentsResponse,
+                    parse_obj_as(
+                        type_=PostQuoteRequestsIdAttachmentsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        UnauthorizedErrorBody,
+                        parse_obj_as(
+                            type_=UnauthorizedErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,
@@ -446,6 +579,7 @@ class AsyncRawQuotesClient:
     async def list_quotes(
         self,
         *,
+        owner_id: typing.Optional[str] = None,
         date_from: typing.Optional[dt.date] = None,
         date_to: typing.Optional[dt.date] = None,
         per_page: typing.Optional[int] = None,
@@ -455,6 +589,9 @@ class AsyncRawQuotesClient:
         """
         Parameters
         ----------
+        owner_id : typing.Optional[str]
+            Returns only the quote requests of this owner: the `owner_id` you sent when you requested the quotes.
+
         date_from : typing.Optional[dt.date]
             Inclusive lower bound for quote request creation date.
 
@@ -479,6 +616,7 @@ class AsyncRawQuotesClient:
             "quote-requests",
             method="GET",
             params={
+                "owner_id": owner_id,
                 "date_from": str(date_from) if date_from is not None else None,
                 "date_to": str(date_to) if date_to is not None else None,
                 "per_page": per_page,
@@ -500,9 +638,9 @@ class AsyncRawQuotesClient:
                 raise UnauthorizedError(
                     headers=dict(_response.headers),
                     body=typing.cast(
-                        typing.Any,
+                        UnauthorizedErrorBody,
                         parse_obj_as(
-                            type_=typing.Any,  # type: ignore
+                            type_=UnauthorizedErrorBody,  # type: ignore
                             object_=_response.json(),
                         ),
                     ),
@@ -521,13 +659,17 @@ class AsyncRawQuotesClient:
         *,
         otp: str,
         owner_id: str,
+        email: str,
         phone: str,
-        birthdate: dt.date,
         car_estimated_cost: float,
         accept_language: typing.Optional[PostQuoteRequestsRequestAcceptLanguage] = None,
-        email: typing.Optional[str] = OMIT,
+        authorized_person_id: typing.Optional[str] = OMIT,
+        birthdate: typing.Optional[dt.date] = OMIT,
         car_sequence_number: typing.Optional[str] = OMIT,
         custom_number: typing.Optional[str] = OMIT,
+        maker_code: typing.Optional[int] = OMIT,
+        model_code: typing.Optional[int] = OMIT,
+        body_type_code: typing.Optional[int] = OMIT,
         is_ownership_transfer: typing.Optional[bool] = OMIT,
         current_car_owner_id: typing.Optional[str] = OMIT,
         car_model_year: typing.Optional[int] = OMIT,
@@ -545,13 +687,13 @@ class AsyncRawQuotesClient:
             The OTP received by the customer from the Request OTP API
 
         owner_id : str
-            Owner ID must be 10 digits starting with 1, 2, or 7
+            The buyer's ID, 10 digits. For a person: a national ID (starts with 1 for Saudi nationals) or an Iqama ID (starts with 2 for residents). For a company (SME Motor): its Commercial Registration number (starts with 7), together with authorized_person_id and drivers.
+
+        email : str
+            Email address must be valid and belongs to the customer
 
         phone : str
             Phone number must start with 05 and be 10 digits
-
-        birthdate : dt.date
-            Birthdate in YYYY-MM-DD format
 
         car_estimated_cost : float
             Estimated cost of the car
@@ -559,20 +701,32 @@ class AsyncRawQuotesClient:
         accept_language : typing.Optional[PostQuoteRequestsRequestAcceptLanguage]
             Set to ar to receive Arabic-localized quote content.
 
-        email : typing.Optional[str]
-            Email address must be valid and belongs to the customer
+        authorized_person_id : typing.Optional[str]
+            Company buyer only (owner_id starts with 7), and required then: the national ID or Iqama ID of the person authorized to act for the company, who verifies by OTP and signs. Not accepted for an individual buyer.
+
+        birthdate : typing.Optional[dt.date]
+            Individual buyer only, and required then: the owner's birthdate in YYYY-MM-DD format. For a Saudi national ID (starts with 1) give the Hijri (Umm al-Qura) date printed on the ID, for example 1409-09-14; for an Iqama ID (starts with 2) give a Gregorian date. The owner must be between 18 and 110 years old. A company buyer (owner_id starts with 7) has no birthdate: each of its drivers carries their own, and one sent for a company is ignored.
 
         car_sequence_number : typing.Optional[str]
-            Car sequence number must be 8 or 9 digits
+            Car sequence number must be 5 to 10 digits
 
         custom_number : typing.Optional[str]
-            Custom car number between 1000000 and 9999999999 (for newly imported cars)
+            Customs card number between 100000 and 9999999999 for an imported vehicle. When provided, maker_code, model_code, and body_type_code are required, and car_sequence_number must be omitted.
+
+        maker_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-makers.
+
+        model_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-models for the selected maker_code.
+
+        body_type_code : typing.Optional[int]
+            Required with custom_number. Use a code returned by GET /vehicle-body-types.
 
         is_ownership_transfer : typing.Optional[bool]
             Indicates if the ownership is being transferred
 
         current_car_owner_id : typing.Optional[str]
-            Required if is_ownership_transfer is true; 10 digits starting with 1,2,7
+            Required if is_ownership_transfer is true; the current owner's national ID (starts with 1) or Iqama ID (starts with 2). Must be exactly 10 digits.
 
         car_model_year : typing.Optional[int]
             Car model year between 1950 and next year
@@ -581,7 +735,7 @@ class AsyncRawQuotesClient:
             Desired policy start date in YYYY-MM-DD. Must be between tomorrow and 28 days from today (inclusive). The platform validates this range server-side.
 
         drivers : typing.Optional[typing.Sequence[PostQuoteRequestsRequestDriversItem]]
-            List of drivers for the vehicle. When provided, the sum of all driving_percentage values must equal 100, and the owner must be included among the drivers.
+            List of drivers for the vehicle, up to four. Optional for an individual buyer: when provided, the owner must be among the drivers with at least 25%; when omitted, the owner is the sole driver at 100%. Required for a company buyer (owner_id starts with 7), with at least one driver: a company cannot drive, and its authorized person is not assumed to drive, so list exactly who does. In both cases the driving_percentage values must add up to 100.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -589,7 +743,7 @@ class AsyncRawQuotesClient:
         Returns
         -------
         AsyncHttpResponse[QuoteResponse]
-            Insurance quote details
+            The stored quote request, with one entry in `quotes` per provider offer.
         """
         _response = await self._client_wrapper.httpx_client.request(
             "quote-requests",
@@ -597,11 +751,15 @@ class AsyncRawQuotesClient:
             json={
                 "otp": otp,
                 "owner_id": owner_id,
+                "authorized_person_id": authorized_person_id,
                 "email": email,
                 "phone": phone,
                 "birthdate": birthdate,
                 "car_sequence_number": car_sequence_number,
                 "custom_number": custom_number,
+                "maker_code": maker_code,
+                "model_code": model_code,
+                "body_type_code": body_type_code,
                 "is_ownership_transfer": is_ownership_transfer,
                 "current_car_owner_id": current_car_owner_id,
                 "car_estimated_cost": car_estimated_cost,
@@ -630,6 +788,110 @@ class AsyncRawQuotesClient:
                 return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 401:
                 raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        UnauthorizedErrorBody,
+                        parse_obj_as(
+                            type_=UnauthorizedErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        except ValidationError as e:
+            raise ParsingError(
+                status_code=_response.status_code, headers=dict(_response.headers), body=_response.json(), cause=e
+            )
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def upload_vehicle_photos(
+        self,
+        id: int,
+        *,
+        quote_price_id: str,
+        front: core.File,
+        back: core.File,
+        right: core.File,
+        left: core.File,
+        chassis: core.File,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[PostQuoteRequestsIdAttachmentsResponse]:
+        """
+        Uploads the five vehicle photos required for comprehensive cover and registers them with the insurance provider against the selected quote. Call it before requesting the payment OTP: the provider downloads and checks every image during this call, so a photo it cannot read is rejected while the customer can still retake it, rather than after they have paid. All five are required together — a partial set is rejected. The provider keeps the first set of photos it accepts for a vehicle, so a later upload for the same vehicle still returns 200 with `already_registered: true` and leaves the registered photos as they are. The quote_price_id must belong to a comprehensive quote. In the embedded flow, photos stored with Store vehicle photos for an embed session are registered by the embed itself; you do not call this endpoint.
+
+        Parameters
+        ----------
+        id : int
+            ID of the quote request the photos belong to
+
+        quote_price_id : str
+            The quote price the customer selected, from POST /quote-requests. Must belong to a comprehensive quote.
+
+        front : core.File
+            See core.File for more documentation
+
+        back : core.File
+            See core.File for more documentation
+
+        right : core.File
+            See core.File for more documentation
+
+        left : core.File
+            See core.File for more documentation
+
+        chassis : core.File
+            See core.File for more documentation
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[PostQuoteRequestsIdAttachmentsResponse]
+            Photos stored
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"quote-requests/{encode_path_param(id)}/attachments",
+            method="POST",
+            data={
+                "quote_price_id": quote_price_id,
+            },
+            files={
+                "front": front,
+                "back": back,
+                "right": right,
+                "left": left,
+                "chassis": chassis,
+            },
+            request_options=request_options,
+            omit=OMIT,
+            force_multipart=True,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    PostQuoteRequestsIdAttachmentsResponse,
+                    parse_obj_as(
+                        type_=PostQuoteRequestsIdAttachmentsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 401:
+                raise UnauthorizedError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        UnauthorizedErrorBody,
+                        parse_obj_as(
+                            type_=UnauthorizedErrorBody,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 422:
+                raise UnprocessableEntityError(
                     headers=dict(_response.headers),
                     body=typing.cast(
                         typing.Any,

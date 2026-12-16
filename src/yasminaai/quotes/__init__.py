@@ -8,11 +8,13 @@ from importlib import import_module
 if typing.TYPE_CHECKING:
     from .types import (
         DeleteQuoteRequestsIdResponse,
+        PostQuoteRequestsIdAttachmentsResponse,
         PostQuoteRequestsRequestAcceptLanguage,
         PostQuoteRequestsRequestDriversItem,
     )
 _dynamic_imports: typing.Dict[str, str] = {
     "DeleteQuoteRequestsIdResponse": ".types",
+    "PostQuoteRequestsIdAttachmentsResponse": ".types",
     "PostQuoteRequestsRequestAcceptLanguage": ".types",
     "PostQuoteRequestsRequestDriversItem": ".types",
 }
@@ -41,6 +43,7 @@ def __dir__():
 
 __all__ = [
     "DeleteQuoteRequestsIdResponse",
+    "PostQuoteRequestsIdAttachmentsResponse",
     "PostQuoteRequestsRequestAcceptLanguage",
     "PostQuoteRequestsRequestDriversItem",
 ]

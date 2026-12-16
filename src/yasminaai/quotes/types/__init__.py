@@ -7,10 +7,12 @@ from importlib import import_module
 
 if typing.TYPE_CHECKING:
     from .delete_quote_requests_id_response import DeleteQuoteRequestsIdResponse
+    from .post_quote_requests_id_attachments_response import PostQuoteRequestsIdAttachmentsResponse
     from .post_quote_requests_request_accept_language import PostQuoteRequestsRequestAcceptLanguage
     from .post_quote_requests_request_drivers_item import PostQuoteRequestsRequestDriversItem
 _dynamic_imports: typing.Dict[str, str] = {
     "DeleteQuoteRequestsIdResponse": ".delete_quote_requests_id_response",
+    "PostQuoteRequestsIdAttachmentsResponse": ".post_quote_requests_id_attachments_response",
     "PostQuoteRequestsRequestAcceptLanguage": ".post_quote_requests_request_accept_language",
     "PostQuoteRequestsRequestDriversItem": ".post_quote_requests_request_drivers_item",
 }
@@ -39,6 +41,7 @@ def __dir__():
 
 __all__ = [
     "DeleteQuoteRequestsIdResponse",
+    "PostQuoteRequestsIdAttachmentsResponse",
     "PostQuoteRequestsRequestAcceptLanguage",
     "PostQuoteRequestsRequestDriversItem",
 ]

@@ -10,12 +10,12 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 class QuoteResponseDriversItem(UniversalBaseModel):
     owner_id: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Driver's national ID (10 digits starting with 1, 2, or 7)
+    Driver's national ID (starts with 1) or Iqama ID (starts with 2). Must be exactly 10 digits.
     """
 
     birthdate: typing.Optional[dt.date] = pydantic.Field(default=None)
     """
-    Driver's birthdate in YYYY-MM-DD format
+    Driver's birthdate in YYYY-MM-DD format, echoed from the request. Hijri for a national ID (starts with 1), Gregorian for an Iqama ID (starts with 2).
     """
 
     driving_percentage: typing.Optional[int] = pydantic.Field(default=None)

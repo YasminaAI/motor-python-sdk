@@ -5,14 +5,49 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .company_quote import CompanyQuote
+from .quote_response_attachments import QuoteResponseAttachments
 from .quote_response_drivers_item import QuoteResponseDriversItem
-from .quote_response_quotes_item import QuoteResponseQuotesItem
 
 
 class QuoteResponse(UniversalBaseModel):
-    owner_id: typing.Optional[int] = pydantic.Field(default=None)
     """
-    The owner’s national ID or Iqama ID
+    The quote request as stored by Yasmina. It echoes the values you sent — so a stored response is enough to re-render the customer's page later — and adds the top-level `id` and the `quotes` array of provider offers. Policy issuance points back at one exact selection inside this response: the top-level `id`, one `quotes[].quote_reference_id`, one `quotes[].prices[].quote_price_id` from that same quote, and the `quote_benefit_id` of each paid benefit the customer chose.
+    """
+
+    id: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Yasmina's identifier for this quote request. Send it as `quote_request_id` when issuing a policy, and use it with the Show Quote and Delete Quote APIs.
+    """
+
+    quotes: typing.Optional[typing.List[CompanyQuote]] = pydantic.Field(default=None)
+    """
+    One entry per offer returned by the insurance providers. Empty when no provider priced this vehicle and driver combination.
+    """
+
+    client_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Your client identifier. The same value on every quote request you create.
+    """
+
+    attachments: typing.Optional[QuoteResponseAttachments] = pydantic.Field(default=None)
+    """
+    The five vehicle photos once uploaded, keyed by position. `null` until the Upload Vehicle Photos API is called.
+    """
+
+    created_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    """
+    When the quote request was made. Read it together with `quotes[].quote_expiry_date` when deciding whether to re-quote.
+    """
+
+    updated_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    """
+    When the record last changed, for example after vehicle photos were uploaded.
+    """
+
+    owner_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The owner's national ID (starts with 1) or Iqama ID (starts with 2), echoed from the request.
     """
 
     phone: typing.Optional[str] = pydantic.Field(default=None)
@@ -22,17 +57,32 @@ class QuoteResponse(UniversalBaseModel):
 
     birthdate: typing.Optional[dt.date] = pydantic.Field(default=None)
     """
-    The owner's birthdate. Hijri for Saudi nationals, Gregorian for others
+    The owner's birthdate. Hijri for Saudi nationals, Gregorian for others. Null for a company buyer, whose drivers carry their own
     """
 
     car_sequence_number: typing.Optional[int] = pydantic.Field(default=None)
     """
-    The car sequence number from 9 digits
+    The car sequence number, 5 to 10 digits
     """
 
     custom_number: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Custom car number for newly imported cars (present when `custom_number` was used in the request)
+    Customs card number for an imported vehicle. Present when custom_number was used in the request.
+    """
+
+    maker_code: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Vehicle maker code used to register a customs-card vehicle.
+    """
+
+    model_code: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Vehicle model code used to register a customs-card vehicle.
+    """
+
+    body_type_code: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Vehicle body-type code used to register a customs-card vehicle.
     """
 
     is_ownership_transfer: typing.Optional[bool] = pydantic.Field(default=None)
@@ -60,29 +110,14 @@ class QuoteResponse(UniversalBaseModel):
     List of drivers associated with this quote request. Returned if drivers were provided in the request.
     """
 
-    quotes: typing.Optional[typing.List[QuoteResponseQuotesItem]] = pydantic.Field(default=None)
+    email: typing.Optional[str] = pydantic.Field(default=None)
     """
-    An array representing each insurance company quote. Each item has the company name, the prices, and the benefits.
-    """
-
-    client_id: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    Your own client ID
+    The owner's email, echoed from the request.
     """
 
-    updated_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
+    current_car_owner_id: typing.Optional[str] = pydantic.Field(default=None)
     """
-    In case of an update on this quote, this date will change
-    """
-
-    created_at: typing.Optional[dt.datetime] = pydantic.Field(default=None)
-    """
-    When was the quote requested
-    """
-
-    id: typing.Optional[int] = pydantic.Field(default=None)
-    """
-    Yasmina ID for the quote. You can use it to delete items or showing it again to the customer
+    The current owner's ID on an ownership transfer. Filled with `owner_id` when `is_ownership_transfer` is false.
     """
 
     if IS_PYDANTIC_V2:

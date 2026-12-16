@@ -10,9 +10,11 @@ from .core.logging import LogConfig, Logger
 from .environment import YasminaaiApiEnvironment
 
 if typing.TYPE_CHECKING:
+    from .embed_sessions.client import AsyncEmbedSessionsClient, EmbedSessionsClient
     from .ot_ps.client import AsyncOtPsClient, OtPsClient
     from .policies.client import AsyncPoliciesClient, PoliciesClient
     from .quotes.client import AsyncQuotesClient, QuotesClient
+    from .vehicle_lookups.client import AsyncVehicleLookupsClient, VehicleLookupsClient
 
 
 class YasminaaiApi:
@@ -91,9 +93,19 @@ class YasminaaiApi:
             max_retries=_defaulted_max_retries,
             logging=logging,
         )
+        self._vehicle_lookups: typing.Optional[VehicleLookupsClient] = None
         self._quotes: typing.Optional[QuotesClient] = None
+        self._embed_sessions: typing.Optional[EmbedSessionsClient] = None
         self._policies: typing.Optional[PoliciesClient] = None
         self._ot_ps: typing.Optional[OtPsClient] = None
+
+    @property
+    def vehicle_lookups(self):
+        if self._vehicle_lookups is None:
+            from .vehicle_lookups.client import VehicleLookupsClient  # noqa: E402
+
+            self._vehicle_lookups = VehicleLookupsClient(client_wrapper=self._client_wrapper)
+        return self._vehicle_lookups
 
     @property
     def quotes(self):
@@ -102,6 +114,14 @@ class YasminaaiApi:
 
             self._quotes = QuotesClient(client_wrapper=self._client_wrapper)
         return self._quotes
+
+    @property
+    def embed_sessions(self):
+        if self._embed_sessions is None:
+            from .embed_sessions.client import EmbedSessionsClient  # noqa: E402
+
+            self._embed_sessions = EmbedSessionsClient(client_wrapper=self._client_wrapper)
+        return self._embed_sessions
 
     @property
     def policies(self):
@@ -217,9 +237,19 @@ class AsyncYasminaaiApi:
             max_retries=_defaulted_max_retries,
             logging=logging,
         )
+        self._vehicle_lookups: typing.Optional[AsyncVehicleLookupsClient] = None
         self._quotes: typing.Optional[AsyncQuotesClient] = None
+        self._embed_sessions: typing.Optional[AsyncEmbedSessionsClient] = None
         self._policies: typing.Optional[AsyncPoliciesClient] = None
         self._ot_ps: typing.Optional[AsyncOtPsClient] = None
+
+    @property
+    def vehicle_lookups(self):
+        if self._vehicle_lookups is None:
+            from .vehicle_lookups.client import AsyncVehicleLookupsClient  # noqa: E402
+
+            self._vehicle_lookups = AsyncVehicleLookupsClient(client_wrapper=self._client_wrapper)
+        return self._vehicle_lookups
 
     @property
     def quotes(self):
@@ -228,6 +258,14 @@ class AsyncYasminaaiApi:
 
             self._quotes = AsyncQuotesClient(client_wrapper=self._client_wrapper)
         return self._quotes
+
+    @property
+    def embed_sessions(self):
+        if self._embed_sessions is None:
+            from .embed_sessions.client import AsyncEmbedSessionsClient  # noqa: E402
+
+            self._embed_sessions = AsyncEmbedSessionsClient(client_wrapper=self._client_wrapper)
+        return self._embed_sessions
 
     @property
     def policies(self):
